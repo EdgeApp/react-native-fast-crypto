@@ -34,7 +34,7 @@ void bytesToHex(uint8_t * in, int inlen, char * out)
     pout[0] = 0;
 }
 
-bool hexToBytes(const char * string, uint8_t *outBytes) {
+bool hexToBytes(const char * string, uint8_t *outBytes, size_t outLen) {
     uint8_t *data = outBytes;
 
     if(string == NULL)
@@ -45,6 +45,11 @@ bool hexToBytes(const char * string, uint8_t *outBytes) {
        return false;
 
     size_t dlength = slength / 2;
+
+    // Never write past the caller's fixed-size output buffer: decoding
+    // more hex digits than it can hold would overflow the stack.
+    if(dlength > outLen)
+       return false;
 
     memset(data, 0, dlength);
 
@@ -82,7 +87,7 @@ void fast_crypto_secp256k1_ec_pubkey_create(const char *szPrivateKeyHex, char *s
     uint8_t privateKey[PRIVKEY_LENGTH];
     szPublicKeyHex[0] = 0;
 
-    bool success = hexToBytes(szPrivateKeyHex, privateKey);
+    bool success = hexToBytes(szPrivateKeyHex, privateKey, sizeof(privateKey));
     if (!success) {
         return;
     }
@@ -109,11 +114,11 @@ void fast_crypto_secp256k1_ec_privkey_tweak_add(char *szPrivateKeyHex, const cha
     unsigned char privateKey[DECOMPRESSED_PUBKEY_LENGTH];
     unsigned char tweak[DECOMPRESSED_PUBKEY_LENGTH];
 
-    bool success = hexToBytes(szPrivateKeyHex, privateKey);
+    bool success = hexToBytes(szPrivateKeyHex, privateKey, sizeof(privateKey));
     if (!success) {
         return;
     }
-    success = hexToBytes(szTweak, tweak);
+    success = hexToBytes(szTweak, tweak, sizeof(tweak));
     if (!success) {
         return;
     }
@@ -138,13 +143,13 @@ void fast_crypto_secp256k1_ec_pubkey_tweak_add(char *szPublicKeyHex, const char 
     unsigned char publicKey[DECOMPRESSED_PUBKEY_LENGTH];
     unsigned char tweak[DECOMPRESSED_PUBKEY_LENGTH];
 
-    bool success = hexToBytes(szPublicKeyHex, publicKey);
+    bool success = hexToBytes(szPublicKeyHex, publicKey, sizeof(publicKey));
     if (!success) {
         szPublicKeyHex[0] = 0;
         return;
     }
 
-    success = hexToBytes(szTweak, tweak);
+    success = hexToBytes(szTweak, tweak, sizeof(tweak));
     if (!success) {
         szPublicKeyHex[0] = 0;
         return;
